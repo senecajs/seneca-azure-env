@@ -1,3 +1,6 @@
+import { describe, test, afterEach, mock } from 'node:test'
+import assert from 'node:assert/strict'
+
 import AzureEnv, { AzureKeyVaultOptions } from '../src/azure'
 
 import { SecretClient } from '@azure/keyvault-secrets'
@@ -18,9 +21,10 @@ const vault: Record<string, string> = {
 }
 
 function stubVault(failure?: Error) {
-  jest
-    .spyOn(SecretClient.prototype, 'listPropertiesOfSecrets')
-    .mockImplementation(function() {
+  mock.method(
+    SecretClient.prototype,
+    'listPropertiesOfSecrets',
+    function() {
       return (async function* () {
         if (failure) {
           throw failure
@@ -31,22 +35,23 @@ function stubVault(failure?: Error) {
       })()
     })
 
-  jest
-    .spyOn(SecretClient.prototype, 'getSecret')
-    .mockImplementation(async function(name: string) {
+  mock.method(
+    SecretClient.prototype,
+    'getSecret',
+    async function(name: string) {
       return { name, value: vault[name], properties: { name } }
     })
 }
 
 describe('azure-env', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    mock.restoreAll()
   })
 
   test('happy', async () => {
     const seneca = Seneca({ legacy: false }).test().use(AzureEnv)
     await seneca.ready()
-    expect(typeof seneca.export('azure/getSecrets')).toEqual('function')
+    assert.equal(typeof seneca.export('azure/getSecrets'), 'function')
     await seneca.close()
   })
 
@@ -71,14 +76,14 @@ describe('azure-env', () => {
     const finalEnvVars = seneca.context.SenecaEnv.var
     // console.log('finalEnvVars', finalEnvVars)
 
-    expect(finalEnvVars.azurekey1).toEqual('value1')
-    expect(finalEnvVars.azurekey2).toEqual('value2')
-    expect(finalEnvVars.BAR).toEqual('red')
+    assert.equal(finalEnvVars.azurekey1, 'value1')
+    assert.equal(finalEnvVars.azurekey2, 'value2')
+    assert.equal(finalEnvVars.BAR, 'red')
 
     let injectVars = seneca.export('env/injectVars')
-    expect(injectVars('$azurekey1')).toEqual('value1')
-    expect(injectVars('$azurekey2')).toEqual('value2')
-    expect(injectVars('$BAR')).toEqual('red')
+    assert.equal(injectVars('$azurekey1'), 'value1')
+    assert.equal(injectVars('$azurekey2'), 'value2')
+    assert.equal(injectVars('$BAR'), 'red')
 
     await seneca.close()
   })
@@ -94,7 +99,7 @@ describe('azure-env', () => {
     await seneca.ready()
 
     const vars = await seneca.post('sys:env,hook:vars')
-    expect(vars).toEqual({
+    assert.deepEqual(vars, {
       FOO: 'green',
       azurekey1: 'value1',
       azurekey2: 'value2',
@@ -114,14 +119,15 @@ describe('azure-env', () => {
 
     // No made up values: the failure is reported.
     const getSecrets = seneca.export('azure/getSecrets')
-    await expect(getSecrets()).rejects.toThrow(
-      '@seneca/azure-env: cannot read the secrets of the Key Vault ' +
-      'https://test-keyvault.vault.azure.net/: no access'
-    )
+    await assert.rejects(getSecrets(), {
+      message:
+        '@seneca/azure-env: cannot read the secrets of the Key Vault ' +
+        'https://test-keyvault.vault.azure.net/: no access'
+    })
 
-    await expect(seneca.post('sys:env,hook:vars')).rejects.toThrow(
-      'no access'
-    )
+    await assert.rejects(seneca.post('sys:env,hook:vars'), {
+      message: /no access/
+    })
 
     await seneca.close()
   })
