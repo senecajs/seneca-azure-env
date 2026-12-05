@@ -88,7 +88,9 @@ with an error that names the vault, and Seneca does not start.
 ## Contributing
 
 The [Senecajs org](https://github.com/senecajs/) encourages open
-participation. Node.js 24 or later:
+participation. The tests run on the Node.js test runner (`node:test`)
+with `node:assert/strict`, on Node.js 24 or later (`.nvmrc` selects
+24):
 
 ```sh
 npm install
@@ -96,8 +98,11 @@ npm run build
 npm test
 ```
 
-The tests replace the Key Vault calls of the `SecretClient`, so they
-need no Azure account. Reading a real Key Vault is not tested.
+The tests are TypeScript. `npm test` compiles them with `src/` into
+`dist-test/` with `tsc -p test`, runs them and prints a coverage report
+of `src/`. The tests replace the Key Vault calls of the `SecretClient`
+with `mock.method` of `node:test`, so they need no Azure account.
+Reading a real Key Vault is not tested.
 
 ## Background
 

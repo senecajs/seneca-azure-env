@@ -33,3 +33,12 @@ git history.
   `publishConfig.access` `public`, a description of this plugin,
   `README.md` and `CHANGES.md` in `files`. The README replaces the
   `seneca-gateway` template text.
+* Tests run on the Node.js test runner (`node:test`) with
+  `node:assert/strict` instead of jest 29. The tests stay in TypeScript:
+  `npm test` compiles them with `src/` into `dist-test/` (`tsc -p test`,
+  ignored by git) and runs them, with a coverage report of `src/` and no
+  threshold. The 4 tests are the same. The Key Vault calls are replaced
+  with `mock.method` instead of `jest.spyOn`, and `rejects.toThrow` is
+  `assert.rejects` with the error message. jest, `@types/jest`, esbuild,
+  esbuild-jest, `jest.config.js` and the `test-watch` script are
+  removed. The repository has an `.nvmrc` that selects Node.js 24.
